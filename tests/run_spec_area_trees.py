@@ -473,5 +473,69 @@ def first_stump_logged_once():
     check("splitType 3" in lines[0] and "0.20 m from the tree" in lines[0], f"TREE-023 with its details: {lines[0]}")
 
 
+@test
+def jobs_run_only_on_the_server():
+    lua = load()
+    g = lua.globals()
+    lua.execute("g_server = {}")
+    world(lua)
+    MTE = g.MassTreeExterminator
+    MTE.addCorner(0, 100, 0)
+    MTE.addCorner(150, 100, 50)
+    MTE.requestRemove()
+    check(len(MTE.jobs) == 1 and len(g.MONEY) == 0, "set up: a job waiting for its second sweep")
+    lua.execute("g_server = nil; late = addTree(10.3, 10, {split = true, crown = 0.4})")
+    for _ in range(5):
+        lua.execute("g_time = g_time + 1000")
+        MTE.update(MTE, 1000)
+    check(len(MTE.jobs) == 1 and len(g.MONEY) == 0 and g.TREES[g.late] is not None and MTE.lastMessage is None,
+          "TREE-015 a client's update doesn't sweep, charge or answer")
+    lua.execute("g_server = {}")
+    MTE.update(MTE, 16)
+    check(len(MTE.jobs) == 0 and len(g.MONEY) == 1 and g.TREES[g.late] is None, "TREE-015 the server's update does")
+
+
+@test
+def a_reused_id_is_a_stump():
+    lua = load(pre=r"""
+        -- the engine hands the removed tree's id to the stump it leaves
+        function deleteSplitShape(id)
+            local t = TREES[id]
+            DELETED[#DELETED+1] = id
+            if t.split then TREES[id] = nil return end
+            TREES[id] = {x = t.x + 0.2, y = t.y, z = t.z, splitType = 3, rigid = RigidBodyType.STATIC, split = true,
+                         crown = 0.4, price = 0}
+        end
+    """)
+    g = lua.globals()
+    lua.execute("g_server = {}")
+    tree = lua.eval("addTree(20, 20, {price = 100})")
+    MTE = g.MassTreeExterminator
+    MTE.addCorner(0, 100, 0)
+    MTE.addCorner(30, 100, 30)
+    MTE.requestRemove()
+    lua.execute("finishJobs()")
+    check(g.TREES[tree] is None and lua_list(g.DELETED).count(tree) == 2,
+          "TREE-024 new wood under the removed tree's id is swept as its stump")
+    check(len(g.MONEY) == 1 and g.MONEY[1].amount == -100, "TREE-024 the tree is charged once, the stump is free")
+
+
+@test
+def no_overlap_sphere_no_stump_sweep():
+    lua = load(pre="overlapSphere = nil")
+    g = lua.globals()
+    lua.execute("g_server = {}")
+    w = world(lua)
+    MTE = g.MassTreeExterminator
+    MTE.addCorner(0, 100, 0)
+    MTE.addCorner(150, 100, 50)
+    MTE.requestRemove()
+    lua.execute("finishJobs()")
+    check(all(g.TREES[s] is None for s in (w.own1, w.own2, w.own3)) and lua.eval("stumpsLeft()") == 3,
+          "TREE-025 without overlapSphere the trees go and their stumps stay")
+    check(len(g.MONEY) == 1 and g.MONEY[1].amount == -400 and MTE.lastMessage.text.startswith("Bulldozed 3 trees"),
+          "TREE-025 still charged and answered")
+
+
 if __name__ == "__main__":
     sys.exit(run_tests())

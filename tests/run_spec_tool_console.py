@@ -520,5 +520,36 @@ def every_log_line_has_the_prefix():
           f"CMD-050 every line starts with the prefix: {[line for line in lines if not line[2:].startswith('[MassTreeExterminator] ')]}")
 
 
+@test
+def one_corner_without_a_cursor_position():
+    lua, g, brush, cursor = brush_game()
+    MTE = g.MassTreeExterminator
+    MTE.addCorner(10, 100, 20)
+    lua.execute("LINES = {}")
+    status = MTE.drawSelection(None, None)
+    check(len(lines(lua, WHITE)) == 0 and len(lines(lua, YELLOW)) == 1 and status == "Corner 1 set. Click the opposite corner.",
+          "TOOL-031 one corner and no cursor position: the post, no outline")
+
+
+@test
+def trace_off_leaves_a_class_method_alone():
+    lua = load()
+    g = lua.globals()
+    lua.execute(r"""
+        CLASS_SENT = 0
+        ConnClass = {sendEvent = function(self, event) CLASS_SENT = CLASS_SENT + 1 end}
+        CONN2 = setmetatable({}, {__index = ConnClass})
+        g_client = {getServerConnection = function() return CONN2 end}
+    """)
+    cmd = g.CONSOLE.mteTrace
+    cmd.target[cmd.fn](cmd.target)
+    lua.execute("CONN2:sendEvent(MassTreeExterminatorRemoveEvent.new({farmId = 1, rect = {0, 0, 1, 1}, bushes = false}))")
+    check(g.CLASS_SENT == 1 and any("trace sendEvent <MassTreeExterminatorRemoveEvent>" in line for line in log_lines(lua)),
+          "CMD-030 the class's sendEvent is traced and still sends")
+    cmd.target[cmd.fn](cmd.target)
+    check(lua.eval("rawget(CONN2, 'sendEvent') == nil and CONN2.sendEvent == ConnClass.sendEvent"),
+          "CMD-030 trace off: the connection has no sendEvent of its own left, the class's is used again")
+
+
 if __name__ == "__main__":
     sys.exit(run_tests())

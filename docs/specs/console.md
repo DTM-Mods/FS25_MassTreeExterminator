@@ -18,7 +18,8 @@ logging. Loading a map starts the mod fresh.
   `[MassTreeExterminator] details written to log.txt`.
 - **CMD-030** `mteTrace` logs every call of the demolition brush's functions (except `new`; `update` and `draw`
   silent; a call repeated with the same line once), every `addMoney` and every event sent to the server, with their
-  arguments, and answers `trace ON: ...`. Run again, it puts everything back and answers `trace OFF`.
+  arguments, and answers `trace ON: ...`. Run again, it puts everything back (a connection whose `sendEvent` comes from
+  its class gets no field of its own left) and answers `trace OFF`.
 - **CMD-040** `mteDebug` switches debug logging on or off (`debug ON`, `debug OFF`); while on, counts and messages are
   logged too.
 

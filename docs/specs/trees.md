@@ -28,6 +28,8 @@ a batch per frame, with the stump a removed tree leaves behind swept up too.
 - **TREE-013** When a job is done the collision map (`setCollisionMapAreaDirty`) and the AI system (`setAreaDirty`)
   are marked dirty over the area plus 10 m on every side.
 - **TREE-014** One job runs at a time: a second request is queued and done after the first one is finished.
+- **TREE-015** The jobs run only where the game is the server: a client's update never removes, sweeps or charges
+  anything.
 
 ## Stumps
 - **TREE-020** Static wood (a static split shape with a split type, cut or not) that is new within 1.5 m of a removed
@@ -37,3 +39,7 @@ a batch per frame, with the stump a removed tree leaves behind swept up too.
 - **TREE-022** The stumps are swept right after the last tree is deleted and once more 1,000 ms later; the job is
   done, charged and answered only after the second sweep.
 - **TREE-023** The first stump the mod finds is logged once ("stump left at a removed tree") with its details.
+- **TREE-024** A removed tree's own id doesn't count as wood that was there before: when the engine gives that id to
+  new wood at the tree's base, the sweep removes it as the stump.
+- **TREE-025** Without the engine's `overlapSphere` no stump is found or swept; the trees are still removed and
+  charged.

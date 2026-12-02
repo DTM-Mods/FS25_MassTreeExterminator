@@ -240,5 +240,48 @@ def reasons():
     check(got == (0, 1, 2, 3, 4, 5), f"MP-011 0 done, 1 nothing, 2 money, 3 permission, 4 too large, 5 invalid: {got}")
 
 
+@test
+def unknown_player_uses_the_requests_farm():
+    lua, g = server_game()
+    w = world(lua)
+    lua.execute("PLAYERS[CONN] = nil")
+    remove(lua, "{100, 0, 150, 50}", farm=2, bushes=False)
+    lua.execute("finishJobs()")
+    check(g.TREES[w.other] is None and len(g.MONEY) == 1 and g.MONEY[1].farmId == 2,
+          "SRV-002 a connection without a known player: the request's farm")
+    lua.execute("PLAYERS[CONN] = {}; T2 = addTree(130, 20, {price = 70})")
+    remove(lua, "{100, 0, 150, 50}", farm=2, bushes=False)
+    lua.execute("finishJobs()")
+    check(g.TREES[g.T2] is None and len(g.MONEY) == 2 and g.MONEY[2].farmId == 2 and near(g.MONEY[2].amount, -70),
+          "SRV-002 a player without a farm: the request's farm")
+
+
+@test
+def only_an_explicit_no_refuses():
+    lua, g = server_game()
+    world(lua)
+    lua.execute("PERMISSION = nil")
+    remove(lua, "{0, 0, 150, 50}")
+    check(len(g.SENT) == 0 and lua.eval("#MassTreeExterminator.jobs") == 1,
+          "SRV-003 no answer from the game about the permission counts as allowed")
+    lua.execute("finishJobs()")
+    check(last_result(g).reason == 0 and len(g.MONEY) == 1, "SRV-003 and the area is bulldozed")
+
+
+@test
+def money_check_edge_cases():
+    lua, g = server_game(pre="FARM = {money = 10, getBalance = function() return nil end}; "
+                             "g_farmManager = {getFarmById = function(_, id) return FARM end}")
+    world(lua)
+    remove(lua, "{0, 0, 150, 50}")
+    check(last_result(g).reason == 2 and len(g.DELETED) == 0,
+          "SRV-012 getBalance without a number: the farm's money (10) decides")
+    lua.execute("g_farmManager = {getFarmById = function() return nil end}")
+    remove(lua, "{0, 0, 150, 50}")
+    lua.execute("finishJobs()")
+    check(last_result(g).reason == 0 and len(g.MONEY) == 1 and near(g.MONEY[1].amount, -400),
+          "SRV-012 a farm the farm manager doesn't know is not checked for money")
+
+
 if __name__ == "__main__":
     sys.exit(run_tests())

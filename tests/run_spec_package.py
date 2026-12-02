@@ -106,5 +106,27 @@ def numbers_in_the_readme():
     check("(2 m resolution)" in readme and MTE.CELL == 2, "PKG-031 2 m resolution for bushes")
 
 
+@test
+def moddesc_version_and_author():
+    check(MODDESC.get("descVersion") == "116", f"PKG-003 descVersion 116: {MODDESC.get('descVersion')}")
+    check("descVersion 116" in (MOD_DIR / "PATCH_NOTES.md").read_text(encoding="utf-8"), "PKG-003 as PATCH_NOTES states")
+    check(MODDESC.findtext("author") == "DTM Mods, Fennell", "PKG-003 the author")
+
+
+@test
+def store_item_other_data():
+    sd = STORE.find("storeData")
+    check(sd.findtext("brand") == "NONE" and sd.findtext("species") == "PLACEABLE" and sd.findtext("category") == "placeableMisc",
+          f"PKG-012 brand, species, category: {sd.findtext('brand')} {sd.findtext('species')} {sd.findtext('category')}")
+    check(sd.findtext("lifetime") == "1000", f"PKG-012 lifetime 1000: {sd.findtext('lifetime')}")
+    check([f.text for f in sd.findall("functions/function")] == ["$l10n_function_massTreeExterminatorTool"], "PKG-012 the function text")
+    base = STORE.find("base")
+    check(base.findtext("filename") == "$data/shared/assets/constructionCursorSimple.i3d"
+          and base.findtext("canBeRenamed") == "false" and base.findtext("boughtWithFarmland") == "false",
+          "PKG-012 the game's cursor i3d as base, not renamable, not bought with farmland")
+    check(STORE.find(".//i3dMappings") is None and not any(MOD_DIR.rglob("*.i3d")),
+          "PKG-012 no i3d of its own, no i3dMappings")
+
+
 if __name__ == "__main__":
     sys.exit(run_tests())

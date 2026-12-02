@@ -10,12 +10,18 @@ numbers the description and README state.
 - **PKG-002** modDesc.xml adds the construction menu tab `massTreeExterminator` under `landscaping`, titled by the text
   `construction_tab_massTreeExterminator`, with `store_massTreeExterminator.dds` as its icon, and the one store item
   `massTreeExterminatorTool.xml`.
+- **PKG-003** modDesc.xml has `descVersion` 116 (PATCH_NOTES 1.0.0.3: the only one GIANTS TestRunner 0.9.24
+  accepts) and the author "DTM Mods, Fennell".
 
 ## Store item
 - **PKG-010** The store item is a `simplePlaceable` named by the text `shopItem_massTreeExterminatorTool`, with the
   image `store_massTreeExterminator.dds`, price 0, daily upkeep 0, not sellable and shown in the store.
 - **PKG-011** Its brush is `FS25_MassTreeExterminator.massTreeExterminator` (TOOL-001) in the category `landscaping`,
   tab `massTreeExterminator`.
+- **PKG-012** The store item's other data: brand `NONE`, species `PLACEABLE`, store category `placeableMisc`,
+  lifetime 1000, the function text `function_massTreeExterminatorTool`; its base is the game's
+  `$data/shared/assets/constructionCursorSimple.i3d`, can't be renamed and isn't bought with farmland. It has no
+  i3d of its own, so there are no i3dMappings to resolve.
 
 ## Texts and files
 - **PKG-020** Every text the scripts and XML files use is in the English and the German translation, and both have

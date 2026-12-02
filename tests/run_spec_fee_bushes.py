@@ -376,5 +376,77 @@ def bush_removal_on_by_default():
           "BUSH-014 a request with bushes off: not cleared, not charged")
 
 
+@test
+def probe_cursor_answers():
+    lua = load()
+    g = lua.globals()
+    MTE = g.MassTreeExterminator
+    shape = lua.eval("addTree(12, 34)")
+    lua.execute("PROBE = MassTreeExterminator.makeProbeCursor()")
+    ask = lua.eval("function(name) return PROBE[name](PROBE) end")
+    check(ask("getHitNode") is None, "FEE-004 no tree being priced: the cursor hits nothing")
+    MTE.probeShape = shape
+    check(ask("getHitNode") == shape and ask("getHitTree") == shape, "FEE-004 every getHit query answers with the tree")
+    check(ask("getHitPlaceable") is None and ask("getHitPlaceableId") is None, "FEE-004 placeable queries get nothing")
+    check(tuple(ask("getPosition")) == (12, 100, 34) and tuple(ask("getHitTerrainPosition")) == (12, 100, 34),
+          "FEE-004 position queries answer with the tree's position")
+    check(ask("isActive") is None, "FEE-004 other queries get nothing")
+
+
+@test
+def fee_source_logged_once():
+    lua = load()
+    g = lua.globals()
+    world(lua)
+    MTE = g.MassTreeExterminator
+    mark(MTE)
+    mark(MTE)
+    lines = [line for line in log_lines(lua) if "tree fee from the game" in line]
+    check(lines == ["I [MassTreeExterminator] tree fee from the game: ConstructionBrushDestruct:getTreeRemovalPrice (100 for the first tree)"],
+          f"FEE-040 a fee function with its name and the first tree's price, once: {lines}")
+
+    lua = load()
+    g = lua.globals()
+    lua.execute(NO_GETTER + "; EconomyManager = {TREE_FEE = 77}")
+    world(lua)
+    mark(g.MassTreeExterminator)
+    check(any(line == "I [MassTreeExterminator] tree fee from the game: EconomyManager.TREE_FEE = 77 per tree" for line in log_lines(lua)),
+          "FEE-040 a constant with its name and value")
+
+    lua = load()
+    g = lua.globals()
+    lua.execute(NO_GETTER + r"""
+        function ConstructionBrushDestruct:visualizeTreeMouseOver(tree)
+            if tree ~= nil then self.cursor:setMessage("$ " .. TREES[tree].price) end
+        end
+    """)
+    world(lua)
+    MTE = g.MassTreeExterminator
+    mark(MTE)
+    mark(MTE)
+    lines = log_lines(lua)
+    fee_lines = [line for line in lines if "tree fee from the game's bulldozer" in line]
+    probes = [line for line in lines if "hover price probe:" in line]
+    check(len(fee_lines) == 1 and "tree fee from the game's bulldozer: 100 for the first tree" in fee_lines[0],
+          f"FEE-040 the hover price with the first tree's price, once: {fee_lines}")
+    check(len(probes) == 1 and "cursor:setMessage($ 100)" in probes[0],
+          f"FEE-040 the first hover logs what the brush did, later hovers nothing: {len(probes)}")
+
+
+@test
+def first_fee_function_with_a_valid_fee():
+    lua = load()
+    g = lua.globals()
+    lua.execute(r"""
+        function ConstructionBrushDestruct:getTreeRemovalPrice(tree) return 0 end   -- first candidate, no valid fee
+        g_treePlantManager.getTreeCost = function(self, tree) return TREES[tree].price * 2 end
+    """)
+    world(lua)
+    MTE = g.MassTreeExterminator
+    p = mark(MTE)
+    check(MTE.fee.label == "g_treePlantManager:getTreeCost" and near(p.treeCost, 700),
+          f"FEE-004 a candidate without a valid fee for the tree is passed over: {MTE.fee.label} {p.treeCost}")
+
+
 if __name__ == "__main__":
     sys.exit(run_tests())

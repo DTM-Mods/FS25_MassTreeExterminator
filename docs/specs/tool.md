@@ -31,8 +31,8 @@ ground; the cursor shows what the area holds and costs, and the result.
 
 ## Drawing
 - **TOOL-030** Each corner gets a yellow post (1, 0.85, 0) 4 m high.
-- **TOOL-031** With one corner a white outline (1, 1, 1) runs from it to the cursor; with two a yellow one
-  (1, 0.85, 0) around the area. Outlines run 0.3 m above the terrain in pieces of about 3 m, 1 to 64 per side.
+- **TOOL-031** With one corner a white outline (1, 1, 1) runs from it to the cursor (none without a cursor position);
+  with two a yellow one (1, 0.85, 0) around the area. Outlines run 0.3 m above the terrain in pieces of about 3 m, 1 to 64 per side.
 - **TOOL-032** Own trees get a red post (1, 0.15, 0.1) 3 m high, trees on other land a gray one (0.6, 0.6, 0.6)
   1.5 m high; at most 3,000 posts are drawn.
 - **TOOL-033** The outlines and posts stand on the ground and are visible from the construction camera. [manual]

@@ -7,17 +7,20 @@ charges the farm once and answers the player who asked. In single player the gam
   bush removal is on. On the server (single player) the request is handled right away; on a client it goes to the
   server as an event (MP-001); without a marked area nothing is sent.
 - **SRV-002** The server takes the farm from the requesting player's connection (that player's farm), not from the
-  request; a request without a connection (the server's own player) uses the request's farm.
+  request; a request without a connection (the server's own player), or from a connection whose player is unknown or
+  has no farm, uses the request's farm.
 - **SRV-003** A request from a player whose landscaping permission is denied is refused as "no permission" before
-  anything else is checked.
+  anything else is checked. Only an explicit "no" from the game refuses (no answer counts as allowed), and a request
+  without a connection (the server's own player) is not asked.
 
 ## Checks
 - **SRV-010** After the permission, an area that is not valid (AREA-006) is refused as "invalid", then one over 1,000 m
   per side as "too large".
 - **SRV-011** The server counts the area itself (AREA-021). With no own tree and under 0.5 m² of bushes it answers
   "nothing", with the number of trees on other land.
-- **SRV-012** When the farm's balance (`getBalance`, else its money) is below the total cost the server answers "not
-  enough money" with that cost, and removes and charges nothing.
+- **SRV-012** When the farm's balance (`getBalance` when it returns a number, else the farm's `money`) is below the
+  total cost the server answers "not enough money" with that cost, and removes and charges nothing; exactly the cost
+  is enough. A farm the farm manager doesn't know is not checked for money.
 
 ## Removing and charging
 - **SRV-020** The bushes are cleared right away, the trees over the next frames (TREE-012).
