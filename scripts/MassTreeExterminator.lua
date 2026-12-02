@@ -172,7 +172,7 @@ function MTE.isOwnLand(farmId, x, z)
     return false
 end
 
---- Normalised rectangle {minX, minZ, maxX, maxZ} of two corners, or nil when not finite
+--- Normalized rectangle {minX, minZ, maxX, maxZ} of two corners, or nil when not finite
 function MTE.makeRect(x1, z1, x2, z2)
     for _, v in ipairs({x1, z1, x2, z2}) do
         if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then
@@ -289,7 +289,7 @@ end
 
 --- Server: removes what is left where trees were removed (in game a stump stayed after deleteSplitShape of a whole
 --- tree). Only static wood within STUMP_RADIUS of a removed tree's base that was NOT there before the removal
---- (existing = set of shapes seen before), so a neighbouring tree is never touched; free (the tree's fee covers it).
+--- (existing = set of shapes seen before), so a neighboring tree is never touched; free (the tree's fee covers it).
 --- Returns the number removed; logs what it found the first time.
 function MTE.removeStumps(positions, existing)
     local removed = 0
@@ -1120,7 +1120,7 @@ function MTE.updateJobs()
     job.scanIndex = job.scanIndex or 1
     if job.scanIndex <= #job.trees then
         -- first the wood around every tree of the job, before any of them goes (a stump left by one tree must not
-        -- count as "there before" for its neighbour): whatever is new there afterwards is a stump
+        -- count as "there before" for its neighbor): whatever is new there afterwards is a stump
         local last = math.min(job.scanIndex + MTE.DELETE_PER_FRAME - 1, #job.trees)
         for i = job.scanIndex, last do
             for _, shape in ipairs(MTE.woodNear(job.trees[i])) do

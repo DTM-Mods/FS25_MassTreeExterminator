@@ -41,7 +41,7 @@ per tree. Clearing a wood lot for a new field or yard is hundreds of clicks. Mas
 **Construction menu** (Shift + P > Landscaping > Mass Tree Exterminator)
 
 1. Left click one corner of the area, then the opposite corner. The area is drawn on the ground, the trees that will
-   go get a red marker, trees on other land a grey one.
+   go get a red marker, trees on other land a gray one.
 2. Left click again: "Bulldoze area ($...)". Confirm, and everything goes. The result shows next to the cursor.
 
 | Input | Action |
@@ -120,7 +120,7 @@ How it works:
   removes the tree. Then `g_treePlantManager:removingSplitShape`, and the collision map and AI areas are marked dirty.
 - **Stumps:** removing a whole tree leaves a stump. The server records the wood around every tree of the job before
   any of them goes, and afterwards (right away and a second later) removes the new wood at each removed tree's base,
-  for free. Neighbouring trees and older stumps are never touched.
+  for free. Neighboring trees and older stumps are never touched.
 - **The fee:** since 1.25.1.0 `ConstructionBrushDestruct:visualizeTreeMouseOver(tree)` prices a tree in a local
   helper and puts the price on its cursor (`cursor:setMessage("$ 1,818")`). The mod hovers each tree on a
   never-activated bulldozer with its own cursor, reads the amount from that message and hovers nothing again so the
@@ -135,10 +135,13 @@ through Python [lupa](https://pypi.org/project/lupa/), with stubs for the engine
 
 ```
 pip install lupa
-python tools/test/run_all.py     # every offline test
+python tests/run_all.py          # every offline test
 python tools/check_l10n.py       # English and German texts complete
 python tools/build_zip.py        # dist/FS25_MassTreeExterminator.zip + GIANTS packaging checks
 ```
+
+What the mod must do is written down as numbered requirements in [docs/specs](docs/specs/README.md); the tests name
+the IDs they check, and every build checks that each requirement is tested (`spec-check: strict`).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/DTM-Mods/.github/main/assets/patch-notes.jpg" alt="Patch notes" width="100%">

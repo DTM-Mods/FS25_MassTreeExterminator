@@ -7,7 +7,7 @@ player, through the two network events (client/server round trip), through the c
 cases (no money, no permission, area too large, nothing there). Also checks how the tree fee is found (game getter,
 constant, fallback).
 
-Usage: python tools/test/run_stub.py
+Usage: python tests/run_stub.py
 """
 import re
 import sys
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from lupa import lua51
 
-MOD_DIR = Path(__file__).resolve().parent.parent.parent
+MOD_DIR = Path(__file__).resolve().parent.parent
 
 PRELUDE = r"""
 -- ---------------------------------------------------------------- engine / game stubs
@@ -236,7 +236,7 @@ g_time = 0
 DRAWN = 0
 function drawDebugLine() DRAWN = DRAWN + 1 end
 
--- network: the client connection serialises the event and runs it on the "server" with the client's connection
+-- network: the client connection serializes the event and runs it on the "server" with the client's connection
 SERVER_CONN = {}
 CLIENT_CONN = {}
 function SERVER_CONN:sendEvent(event)   -- server -> client
@@ -333,41 +333,41 @@ def test_single_player():
     w = world(lua)
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
-    check(MTE.rect is None, "one corner: no area yet")
+    check(MTE.rect is None, "AREA-001 one corner: no area yet")
     MTE.addCorner(150, 100, 50)
     p = MTE.preview
-    check(len(p.trees) == 3, f"3 own trees counted, got {len(p.trees)}")
-    check(len(p.denied) == 1, "1 tree on farm 2's land")
-    check(abs(p.bushM2 - 25) < 1e-6, f"25 m2 bushes on own land, got {p.bushM2}")
-    check(abs(p.treeCost - 350) < 1e-6, f"tree fee = the game's price per tree, got {p.treeCost}")
-    check(abs(p.cost - (350 + 25 * 2)) < 1e-6, f"total cost, got {p.cost}")
-    check(MTE.fee.kind == "method" and "getTreeRemovalPrice" in MTE.fee.label, "fee from the game's getter")
-    check(MTE.hasWork(), "something to do")
+    check(len(p.trees) == 3, f"TREE-001 TREE-003 TREE-005 AREA-002 3 own standing trees counted (no log, stump, shape without split type, crown reaching in), got {len(p.trees)}")
+    check(len(p.denied) == 1, "TREE-005 1 tree on farm 2's land counted apart")
+    check(abs(p.bushM2 - 25) < 1e-6, f"BUSH-010 BUSH-011 25 m2 bushes on own land, got {p.bushM2}")
+    check(abs(p.treeCost - 350) < 1e-6, f"FEE-004 FEE-008 tree fee = the game's price for each tree, got {p.treeCost}")
+    check(abs(p.cost - (350 + 25 * 2)) < 1e-6, f"FEE-030 FEE-031 AREA-021 total cost = trees + 25 m2 x the landscaping rate 2, got {p.cost}")
+    check(MTE.fee.kind == "method" and "getTreeRemovalPrice" in MTE.fee.label, "FEE-004 fee from the game's getter")
+    check(MTE.hasWork(), "AREA-024 something to do")
     status = MTE.drawSelection(None, None)
-    check("3 trees" in status and "25 m² bushes" in status and "$400" in status and "1 trees on land" in status, status)
+    check("3 trees" in status and "25 m² bushes" in status and "$400" in status and "1 trees on land" in status, "TOOL-041 TOOL-052 " + status)
 
     MTE.requestRemove()
-    check(len(g.MONEY) == 0, "charged only when the job is done")
+    check(len(g.MONEY) == 0, "SRV-021 charged only when the job is done")
     lua.execute("finishJobs()")
     gone = {k for k in (w.own1, w.own2, w.own3, w.other, w.outside, w.log, w.stump, w.noSplit, w.far) if g.TREES[k] is None}
-    check(gone == {w.own1, w.own2, w.own3}, f"exactly the own standing trees went: {gone}")
-    check(lua.eval("#STUMPS") == 3 and lua.eval("stumpsLeft()") == 0, "the stumps they left behind went too")
-    check(set(g.REMOVING.values()) == set(g.DELETED.values()), "tree manager told about each removed shape")
-    check(any("stump left at a removed tree" in l for l in log_lines(lua)), "stump logged once")
-    check(len(g.MONEY) == 1 and g.MONEY[1].amount == -400 and g.MONEY[1].farmId == 1, "farm 1 paid 400 once")
-    check(lua.eval("bushCount(function(p) return p.x >= 60 and p.x < 65 end)") == 0, "own bushes cleared")
-    check(lua.eval("bushCount(function(p) return p.x >= 110 end)") == 40, "farm 2's bushes stay")
-    check(lua.eval("bushCount(function(p) return p.x < 0 end)") == 100, "bushes outside the area stay")
-    check(lua.eval("#DIRTY") == 2, "collision map and AI marked dirty")
+    check(gone == {w.own1, w.own2, w.own3}, f"TREE-010 exactly the own standing trees went: {gone}")
+    check(lua.eval("#STUMPS") == 3 and lua.eval("stumpsLeft()") == 0, "TREE-020 the stumps they left behind went too")
+    check(set(g.REMOVING.values()) == set(g.DELETED.values()), "TREE-010 tree manager told about each removed shape")
+    check(any("stump left at a removed tree" in l for l in log_lines(lua)), "TREE-023 the stump is logged")
+    check(len(g.MONEY) == 1 and g.MONEY[1].amount == -400 and g.MONEY[1].farmId == 1, "SRV-021 farm 1 paid 400 once")
+    check(lua.eval("bushCount(function(p) return p.x >= 60 and p.x < 65 end)") == 0, "BUSH-012 SRV-020 own bushes cleared")
+    check(lua.eval("bushCount(function(p) return p.x >= 110 end)") == 40, "BUSH-011 BUSH-012 farm 2's bushes stay")
+    check(lua.eval("bushCount(function(p) return p.x < 0 end)") == 100, "BUSH-012 bushes outside the area stay")
+    check(lua.eval("#DIRTY") == 2, "TREE-013 collision map and AI marked dirty")
     msg = MTE.lastMessage
-    check(msg is not None and not msg.isWarning and "Bulldozed 3 trees and 25 m²" in msg.text and "$400" in msg.text, msg and msg.text)
+    check(msg is not None and not msg.isWarning and "Bulldozed 3 trees and 25 m²" in msg.text and "$400" in msg.text, "TOOL-050 SRV-024 " + str(msg and msg.text))
 
     # counting again after the removal: only the other farm's tree is left
     MTE.refreshPreview()
-    check(len(MTE.preview.trees) == 0 and len(MTE.preview.denied) == 1 and not MTE.hasWork(), "nothing left to do")
+    check(len(MTE.preview.trees) == 0 and len(MTE.preview.denied) == 1 and not MTE.hasWork(), "AREA-024 nothing left to do")
     MTE.requestRemove()
-    check(g.MassTreeExterminator.lastMessage.isWarning and "Nothing to bulldoze" in MTE.lastMessage.text, "nothing message")
-    check(len(g.MONEY) == 1, "nothing charged the second time")
+    check(g.MassTreeExterminator.lastMessage.isWarning and "Nothing to bulldoze" in MTE.lastMessage.text, "SRV-011 TOOL-050 nothing message")
+    check(len(g.MONEY) == 1, "SRV-011 nothing charged the second time")
 
 
 def test_multiplayer_round_trip():
@@ -381,9 +381,9 @@ def test_multiplayer_round_trip():
     MTE.requestRemove()
     lua.execute("finishJobs()")
     gone = {k for k in (w.own1, w.own2, w.own3, w.other) if g.TREES[k] is None}
-    check(gone == {w.own1, w.own2, w.own3}, f"server took the farm from the connection (farm 1): {gone}")
-    check(g.MONEY[1].amount == -400 and g.MONEY[1].farmId == 1, "farm 1 charged")
-    check("Bulldozed 3 trees" in MTE.lastMessage.text, "result reached the client")
+    check(gone == {w.own1, w.own2, w.own3}, f"SRV-002 MP-001 MP-002 server took the farm from the connection (farm 1): {gone}")
+    check(g.MONEY[1].amount == -400 and g.MONEY[1].farmId == 1, "SRV-021 farm 1 charged")
+    check("Bulldozed 3 trees" in MTE.lastMessage.text, "MP-010 MP-012 result reached the client")
 
 
 def test_refusals():
@@ -397,22 +397,22 @@ def test_refusals():
 
     lua.execute("BALANCE[1] = 399")
     MTE.requestRemove()
-    check(len(g.DELETED) == 0 and len(g.MONEY) == 0, "not enough money: nothing removed or charged")
-    check(MTE.lastMessage.isWarning and "$400" in MTE.lastMessage.text, MTE.lastMessage.text)
-    check(lua.eval("bushCount()") == 240, "no bush touched")
+    check(len(g.DELETED) == 0 and len(g.MONEY) == 0, "SRV-012 not enough money: nothing removed or charged")
+    check(MTE.lastMessage.isWarning and "$400" in MTE.lastMessage.text, "SRV-012 TOOL-050 " + MTE.lastMessage.text)
+    check(lua.eval("bushCount()") == 240, "SRV-012 no bush touched")
 
     lua.execute("BALANCE[1] = 100000; PERMISSION = false")
     MTE.requestRemove()
-    check(len(g.DELETED) == 0 and "permission" in MTE.lastMessage.text, "no permission refused")
+    check(len(g.DELETED) == 0 and "permission" in MTE.lastMessage.text, "SRV-003 TOOL-050 no permission refused")
 
     lua.execute("PERMISSION = true")
     MTE.clearSelection()
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(1200, 100, 10)
-    check(MTE.preview.tooLarge and not MTE.hasWork(), "too large in the preview")
-    check("too large" in MTE.drawSelection(None, None), "too large message")
+    check(MTE.preview.tooLarge and not MTE.hasWork(), "AREA-011 too large in the preview")
+    check("too large" in MTE.drawSelection(None, None), "TOOL-040 too large message")
     MTE.requestRemove()
-    check(len(g.DELETED) == 0 and "too large" in MTE.lastMessage.text, "too large refused by the server")
+    check(len(g.DELETED) == 0 and "too large" in MTE.lastMessage.text, "SRV-010 too large refused by the server")
 
 
 def test_fee_sources():
@@ -424,7 +424,7 @@ def test_fee_sources():
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(150, 100, 50)
-    check(abs(MTE.preview.treeCost - 350) < 1e-6, f"cursor-based getter priced each tree, got {MTE.preview.treeCost}")
+    check(abs(MTE.preview.treeCost - 350) < 1e-6, f"FEE-004 cursor-based getter priced each tree, got {MTE.preview.treeCost}")
 
     # the 1.25.1.0 way: no getter, the bulldozer prices the tree it hovers and formats it for the cursor
     lua = fresh()
@@ -449,16 +449,16 @@ def test_fee_sources():
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(150, 100, 50)
-    check(MTE.fee.kind == "hover", f"hover price used, got {MTE.fee.kind}")
-    check(abs(MTE.preview.treeCost - 3700) < 1e-6, f"each tree at the bulldozer's hover price, got {MTE.preview.treeCost}")
-    check(lua.eval("next(HIGHLIGHTED)") is None, "the probe left no tree highlighted")
-    check(lua.eval("rawget(g_i18n, 'formatMoney') ~= nil and g_i18n:formatMoney(5) == '$5'"), "formatMoney restored")
+    check(MTE.fee.kind == "hover", f"FEE-002 hover price used, got {MTE.fee.kind}")
+    check(abs(MTE.preview.treeCost - 3700) < 1e-6, f"FEE-002 FEE-008 each tree at the bulldozer's hover price, got {MTE.preview.treeCost}")
+    check(lua.eval("next(HIGHLIGHTED)") is None, "FEE-003 the probe left no tree highlighted")
+    check(lua.eval("rawget(g_i18n, 'formatMoney') ~= nil and g_i18n:formatMoney(5) == '$5'"), "FEE-003 formatMoney restored")
     check(any("hover price probe:" in l and "cursor:setMessage($ 1,200)" in l for l in log_lines(lua)), "first probe logged")
     check(not MTE.isFeeEstimated(), "not an estimate")
     for text, value in (("$ 1,818", 1818), ("1.818 €", 1818), ("1 818 $", 1818), ("£ 250", 250), ("1'234'567 CHF", 1234567),
                         ("no price", None)):
         got = MTE.parseMoneyText(text)
-        check(got == value, f"parseMoneyText({text!r}) = {got}, expected {value}")
+        check(got == value, f"FEE-010 parseMoneyText({text!r}) = {got}, expected {value}")
 
     # a constant only
     lua = fresh()
@@ -468,7 +468,7 @@ def test_fee_sources():
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(150, 100, 50)
-    check(MTE.fee.kind == "constant" and abs(MTE.preview.treeCost - 900) < 1e-6, "constant fee per tree")
+    check(MTE.fee.kind == "constant" and abs(MTE.preview.treeCost - 900) < 1e-6, "FEE-005 constant fee per tree")
 
     # nothing in the game (older than 1.25.1.0): fallback, flagged as estimated and logged
     lua = fresh()
@@ -478,9 +478,9 @@ def test_fee_sources():
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(150, 100, 50)
-    check(MTE.fee.kind == "fallback" and abs(MTE.preview.treeCost - 3 * MTE.FALLBACK_TREE_FEE) < 1e-6, "fallback fee")
-    check("estimated" in MTE.drawSelection(None, None), "estimated fee shown")
-    check(any(line.startswith("W ") and "tree fee was not found" in line for line in log_lines(lua)), "fallback warned in the log")
+    check(MTE.fee.kind == "fallback" and abs(MTE.preview.treeCost - 3 * MTE.FALLBACK_TREE_FEE) < 1e-6, "FEE-006 fallback fee")
+    check("estimated" in MTE.drawSelection(None, None), "TOOL-041 estimated fee shown")
+    check(any(line.startswith("W ") and "tree fee was not found" in line for line in log_lines(lua)), "FEE-006 fallback warned in the log")
 
 
 def raises(fn, text):
@@ -505,11 +505,11 @@ def test_fee_errors_show_and_recover():
     world(lua)
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
-    check(raises(lambda: MTE.addCorner(150, 100, 50), "hover broke"), "the hover error is raised, not swallowed")
+    check(raises(lambda: MTE.addCorner(150, 100, 50), "hover broke"), "FEE-020 the hover error is raised, not swallowed")
     MTE.refreshPreview()
-    check(lua.eval("g_i18n.formatMoney == ORIGINAL_FORMAT_MONEY"), "formatMoney restored after the failed probe")
-    check(MTE.fee.kind == "method" and abs(MTE.preview.treeCost - 350) < 1e-6, "fee from the getter after the failed hover")
-    check(any(line.startswith("W ") and "hover price raised an error" in line for line in log_lines(lua)), "failed hover warned")
+    check(lua.eval("g_i18n.formatMoney == ORIGINAL_FORMAT_MONEY"), "FEE-020 formatMoney restored after the failed probe")
+    check(MTE.fee.kind == "method" and abs(MTE.preview.treeCost - 350) < 1e-6, "FEE-020 fee from the getter after the failed hover")
+    check(any(line.startswith("W ") and "hover price raised an error" in line for line in log_lines(lua)), "FEE-020 failed hover warned")
 
     # a fee getter that raises an error: shown once, then skipped (here: the constant is used)
     lua = fresh()
@@ -522,16 +522,16 @@ def test_fee_errors_show_and_recover():
     world(lua)
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
-    check(raises(lambda: MTE.addCorner(150, 100, 50), "getter broke"), "the getter error is raised, not swallowed")
+    check(raises(lambda: MTE.addCorner(150, 100, 50), "getter broke"), "FEE-021 the getter error is raised, not swallowed")
     MTE.refreshPreview()
-    check(MTE.fee.kind == "constant" and abs(MTE.preview.treeCost - 900) < 1e-6, "failed getter skipped, constant used")
+    check(MTE.fee.kind == "constant" and abs(MTE.preview.treeCost - 900) < 1e-6, "FEE-021 failed getter skipped, constant used")
     MTE.refreshPreview()
-    check(abs(MTE.preview.treeCost - 900) < 1e-6, "counts again without an error")
+    check(abs(MTE.preview.treeCost - 900) < 1e-6, "FEE-021 counts again without an error")
 
     # a translation with a wrong placeholder: the text is shown unformatted instead of an error
-    check(MTE.text("mte_hud_denied", "x") == g.TEXTS["mte_hud_denied"], "mismatched argument: raw text")
+    check(MTE.text("mte_hud_denied", "x") == g.TEXTS["mte_hud_denied"], "TOOL-053 mismatched argument: raw text")
     check(MTE.canFormat("%d trees, %s", 3, "a") and not MTE.canFormat("%d trees", None) and not MTE.canFormat("%s %s", "a"),
-          "canFormat")
+          "TOOL-053 canFormat")
 
 
 def test_batches_and_bushes_off():
@@ -542,22 +542,22 @@ def test_batches_and_bushes_off():
     lua.execute("addBushes(1, 20, 3, 22, 0.5)")
     MTE = g.MassTreeExterminator
     g.CONSOLE.mteBushes.target.consoleBushes(g.CONSOLE.mteBushes.target)
-    check(not MTE.removeBushes, "bushes off")
+    check(not MTE.removeBushes, "CMD-010 bushes off")
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(99, 100, 30)
-    check(len(MTE.preview.trees) == 250 and MTE.preview.bushM2 == 0, "bushes not counted when off")
+    check(len(MTE.preview.trees) == 250 and MTE.preview.bushM2 == 0, "BUSH-014 bushes not counted when off")
     MTE.requestRemove()
-    check(len(g.DELETED) == 0, "first frames: the wood around the trees is recorded first")
+    check(len(g.DELETED) == 0, "TREE-012 first frames: the wood around the trees is recorded first")
     for _ in range(2):   # 250 trees: three scan batches, the last frame of scanning also deletes the first 100
         MTE.update(MTE, 16)
-    check(len(g.DELETED) == 100 and len(g.MONEY) == 0, "first batch of 100, charged at the end")
+    check(len(g.DELETED) == 100 and len(g.MONEY) == 0, "TREE-012 SRV-021 first batch of 100, charged at the end")
     MTE.update(MTE, 16)
-    check(len(g.DELETED) == 200, "second batch")
+    check(len(g.DELETED) == 200, "TREE-012 second batch")
     MTE.update(MTE, 16)
-    check(lua.eval("stumpsLeft()") == 0 and len(g.MONEY) == 0, "last batch, stumps of close trees swept, waiting for the second sweep")
+    check(lua.eval("stumpsLeft()") == 0 and len(g.MONEY) == 0, "TREE-022 last batch, stumps of close trees swept, waiting for the second sweep")
     lua.execute("finishJobs()")
-    check(len(g.MONEY) == 1 and g.MONEY[1].amount == -2500, "done and charged 250 x 10")
-    check(lua.eval("bushCount()") == 16, "bushes untouched when off")
+    check(len(g.MONEY) == 1 and g.MONEY[1].amount == -2500, "TREE-022 SRV-021 done and charged 250 x 10")
+    check(lua.eval("bushCount()") == 16, "BUSH-014 bushes untouched when off")
 
 
 def test_brush():
@@ -565,36 +565,36 @@ def test_brush():
     g = lua.globals()
     lua.execute("g_server = {}")
     world(lua)
-    check(g.BRUSH_TYPES.massTreeExterminator.className == "ConstructionBrushMassTreeExterminator", "brush type registered")
+    check(g.BRUSH_TYPES.massTreeExterminator.className == "ConstructionBrushMassTreeExterminator", "TOOL-001 brush type registered")
     lua.execute("CURSOR = makeCursor(); BRUSH = ConstructionBrushMassTreeExterminator.new(nil, CURSOR); BRUSH:activate()")
     brush, cursor = g.BRUSH, g.CURSOR
-    check(brush.getButtonPrimaryText(brush) == "Set first corner", "first corner text")
+    check(brush.getButtonPrimaryText(brush) == "Set first corner", "TOOL-011 first corner text")
     brush.onButtonPrimary(brush)
-    check(brush.getButtonPrimaryText(brush) == "Set opposite corner", "second corner text")
-    check(brush.getButtonSecondaryText(brush) == "Remove last corner", "right click text")
+    check(brush.getButtonPrimaryText(brush) == "Set opposite corner", "TOOL-011 second corner text")
+    check(brush.getButtonSecondaryText(brush) == "Remove last corner", "TOOL-012 right click text")
     cursor.x, cursor.z = 150, 50
     brush.draw(brush)
     brush.onButtonPrimary(brush)
     brush.update(brush, 16)
-    check(brush.getButtonPrimaryText(brush) == "Bulldoze area ($400)", brush.getButtonPrimaryText(brush))
-    check(cursor.colorMode == 2, "select colour with work to do")
+    check(brush.getButtonPrimaryText(brush) == "Bulldoze area ($400)", "TOOL-011 " + str(brush.getButtonPrimaryText(brush)))
+    check(cursor.colorMode == 2, "TOOL-004 select color with work to do")
     brush.draw(brush)
     check(g.DRAWN > 0, "area and markers drawn")
 
     lua.execute("DIALOG_ANSWER = false")
     brush.onButtonPrimary(brush)
-    check(len(g.DIALOGS) == 1 and "Bulldoze 3 trees and 25 m² of bushes for $400?" == g.DIALOGS[1], g.DIALOGS[1])
-    check(len(g.DELETED) == 0, "answered no: nothing removed")
+    check(len(g.DIALOGS) == 1 and "Bulldoze 3 trees and 25 m² of bushes for $400?" == g.DIALOGS[1], "TOOL-020 " + str(g.DIALOGS[1]))
+    check(len(g.DELETED) == 0, "TOOL-020 answered no: nothing removed")
     lua.execute("DIALOG_ANSWER = true")
     brush.onButtonPrimary(brush)
     lua.execute("finishJobs()")
-    check(lua.eval("#STUMPS") == 3 and g.MONEY[1].amount == -400, "answered yes: bulldozed and charged")
+    check(lua.eval("#STUMPS") == 3 and g.MONEY[1].amount == -400, "TOOL-020 answered yes: bulldozed and charged")
     brush.draw(brush)
-    check(any("Bulldozed 3 trees" in m for m in cursor.messages.values()), "result shown at the cursor")
+    check(any("Bulldozed 3 trees" in m for m in cursor.messages.values()), "TOOL-043 result shown at the cursor")
 
-    check(brush.canCancel(brush), "Esc can clear")
+    check(brush.canCancel(brush), "TOOL-013 Esc can clear")
     brush.cancel(brush)
-    check(len(g.MassTreeExterminator.corners) == 0, "cleared")
+    check(len(g.MassTreeExterminator.corners) == 0, "TOOL-013 cleared")
     brush.deactivate(brush)
 
 
@@ -605,46 +605,46 @@ def test_console():
     world(lua)
     info = g.CONSOLE.mteInfo
     out = info.target[info.fn](info.target)
-    check("log.txt" in out, out)
+    check("log.txt" in out, "CMD-020 " + str(out))
     lines = log_lines(lua)
-    check(any("fee getter candidates: ConstructionBrushDestruct:getTreeRemovalPrice" in l for l in lines), "getter listed")
-    check(any("bush layers: decoBush" in l for l in lines), "bush layer found")
+    check(any("fee getter candidates: ConstructionBrushDestruct:getTreeRemovalPrice" in l for l in lines), "CMD-020 getter listed")
+    check(any("bush layers: decoBush" in l for l in lines), "CMD-020 BUSH-003 bush layer found")
     trace = g.CONSOLE.mteTrace
     out = trace.target[trace.fn](trace.target)
-    check("trace ON" in out, out)
+    check("trace ON" in out, "CMD-030 " + str(out))
     lua.execute("ConstructionBrushDestruct.getTreeRemovalPrice(ConstructionBrushDestruct.new(nil, makeCursor()), next(TREES))")
     lua.execute("g_currentMission:addMoney(-5, 1, MoneyType.OTHER)")
     lua.execute("CLIENT_CONN:sendEvent(MassTreeExterminatorRemoveEvent.new({farmId = 1, rect = {0, 0, 1, 1}, bushes = false}))")
     lines = log_lines(lua)
-    check(any("trace destruct:getTreeRemovalPrice" in l for l in lines), "brush call traced")
-    check(any("trace addMoney(-5, farm 1" in l for l in lines), "money traced")
-    check(any("trace sendEvent <MassTreeExterminatorRemoveEvent>" in l for l in lines), "event traced")
+    check(any("trace destruct:getTreeRemovalPrice" in l for l in lines), "CMD-030 brush call traced")
+    check(any("trace addMoney(-5, farm 1" in l for l in lines), "CMD-030 money traced")
+    check(any("trace sendEvent <MassTreeExterminatorRemoveEvent>" in l for l in lines), "CMD-030 event traced")
     out = trace.target[trace.fn](trace.target)
-    check("OFF" in out and lua.eval("rawget(CLIENT_CONN, 'sendEvent') ~= nil"), "trace off restores the connection")
+    check("OFF" in out and lua.eval("rawget(CLIENT_CONN, 'sendEvent') ~= nil"), "CMD-030 trace off restores the connection")
     g.MassTreeExterminator.deleteMap(g.MassTreeExterminator)
-    check(lua.eval("next(CONSOLE)") is None, "console commands removed")
+    check(lua.eval("next(CONSOLE)") is None, "CMD-001 console commands removed")
 
 
-def test_stump_sweep_spares_neighbours():
+def test_stump_sweep_spares_neighbors():
     lua = fresh()
     g = lua.globals()
     lua.execute("g_server = {}")
     own = lua.eval("addTree(0.5, 20, {price = 100})")
-    neighbour = lua.eval("addTree(-0.6, 20, {price = 100})")          # 1.1 m away, trunk outside the area
+    neighbor = lua.eval("addTree(-0.6, 20, {price = 100})")          # 1.1 m away, trunk outside the area
     old_stump = lua.eval("addTree(1.2, 20.5, {split = true})")         # an old stump right next to it
     MTE = g.MassTreeExterminator
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(50, 100, 50)
-    check(len(MTE.preview.trees) == 1, "only the tree inside the area")
+    check(len(MTE.preview.trees) == 1, "TREE-003 only the tree inside the area")
     MTE.requestRemove()
     lua.execute("finishJobs()")
-    check(g.TREES[own] is None and lua.eval("stumpsLeft()") == 0, "tree and its new stump gone")
-    check(g.TREES[neighbour] is not None, "neighbouring tree within the sweep radius untouched")
-    check(g.TREES[old_stump] is not None, "wood that was there before untouched")
-    check(g.MONEY[1].amount == -100, "stump free, tree at its fee")
+    check(g.TREES[own] is None and lua.eval("stumpsLeft()") == 0, "TREE-020 tree and its new stump gone")
+    check(g.TREES[neighbor] is not None, "TREE-021 neighboring tree within the sweep radius untouched")
+    check(g.TREES[old_stump] is not None, "TREE-021 wood that was there before untouched")
+    check(g.MONEY[1].amount == -100, "TREE-020 stump free, tree at its fee")
 
 
-TESTS = [test_single_player, test_stump_sweep_spares_neighbours, test_multiplayer_round_trip, test_refusals, test_fee_sources,
+TESTS = [test_single_player, test_stump_sweep_spares_neighbors, test_multiplayer_round_trip, test_refusals, test_fee_sources,
          test_fee_errors_show_and_recover, test_batches_and_bushes_off,
          test_brush, test_console]
 

@@ -4,7 +4,7 @@
     Sourced by g_constructionBrushTypeManager:addBrushType (MassTreeExterminator.lua), not listed in modDesc. Uses the
     screen's top-down camera and cursor like the base game brushes:
       left click   first corner, opposite corner (the area is counted: trees get a red marker, trees on land that is
-                   not yours a grey one), then "Bulldoze area": a confirmation with the total fee, like the game's
+                   not yours a gray one), then "Bulldoze area": a confirmation with the total fee, like the game's
                    bulldozer asks for one tree. With a finished area that has nothing to remove, a left click starts a
                    new area.
       right click  remove the last corner
