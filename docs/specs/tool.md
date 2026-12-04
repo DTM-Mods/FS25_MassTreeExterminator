@@ -25,9 +25,10 @@ ground; the cursor shows what the area holds and costs, and the result.
   or the counted cost changes.
 
 ## Confirmation
-- **TOOL-020** Bulldozing asks "Bulldoze n trees and m m² of bushes for cost?" (m² rounded, the trees as in TOOL-054) in the game's yes/no
-  dialog (`YesNoDialog.show`, else `g_gui:showYesNoDialog`); yes sends the request (SRV-001), no does nothing.
-  Without either dialog the request is sent right away. With nothing to bulldoze nothing happens.
+- **TOOL-020** Bulldozing asks "Bulldoze n trees and m m² of bushes for cost?" (m² rounded, the trees as in
+  TOOL-054) in the game's yes/no dialog (`YesNoDialog.show`, else `g_gui:showYesNoDialog`); yes sends the request
+  (SRV-001), no does nothing. Without either dialog the request is sent right away. With nothing to bulldoze nothing
+  happens.
 
 ## Drawing
 - **TOOL-030** Each corner gets a yellow post (1, 0.85, 0) 4 m high.
