@@ -1,5 +1,9 @@
 # Patch notes
 
+## 1.0.0.5
+
+- Fixed: in multiplayer, bulldozing now needs the landscaping permission confirmed by the game; no answer from the game no longer counts as allowed (as in the game's own permission checks).
+
 ## 1.0.0.4
 
 - Description in GIANTS' ModHub layout (category, price, upkeep or hotkeys at the top).

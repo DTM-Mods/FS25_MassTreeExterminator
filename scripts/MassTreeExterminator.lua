@@ -1025,8 +1025,9 @@ function MTE.getRequestFarm(request, connection)
     end
     local allowed = true
     if connection ~= nil and g_currentMission.getHasPlayerPermission ~= nil and Farm ~= nil and Farm.PERMISSION ~= nil and Farm.PERMISSION.LANDSCAPING ~= nil then
+        -- like the game's own checks (if not getHasPlayerPermission(...)): only a yes allows, no answer refuses
         local has = g_currentMission:getHasPlayerPermission(Farm.PERMISSION.LANDSCAPING, connection)
-        if has == false then
+        if not has then
             allowed = false
         end
     end

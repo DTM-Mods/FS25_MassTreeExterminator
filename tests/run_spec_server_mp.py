@@ -257,13 +257,17 @@ def unknown_player_uses_the_requests_farm():
 
 
 @test
-def only_an_explicit_no_refuses():
+def only_a_yes_allows():
     lua, g = server_game()
     world(lua)
     lua.execute("PERMISSION = nil")
     remove(lua, "{0, 0, 150, 50}")
-    check(len(g.SENT) == 0 and lua.eval("#MassTreeExterminator.jobs") == 1,
-          "SRV-003 no answer from the game about the permission counts as allowed")
+    check(lua.eval("#MassTreeExterminator.jobs") == 0 and len(g.MONEY) == 0,
+          "SRV-003 no answer from the game about the permission refuses: nothing is queued or charged")
+    check(last_result(g).reason == 3, "SRV-003 no answer is answered as 'no permission'")
+    lua.execute("PERMISSION = true")
+    remove(lua, "{0, 0, 150, 50}")
+    check(lua.eval("#MassTreeExterminator.jobs") == 1, "SRV-003 a yes from the game allows")
     lua.execute("finishJobs()")
     check(last_result(g).reason == 0 and len(g.MONEY) == 1, "SRV-003 and the area is bulldozed")
 

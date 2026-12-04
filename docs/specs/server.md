@@ -10,8 +10,9 @@ charges the farm once and answers the player who asked. In single player the gam
   request; a request without a connection (the server's own player), or from a connection whose player is unknown or
   has no farm, uses the request's farm.
 - **SRV-003** A request from a player whose landscaping permission is denied is refused as "no permission" before
-  anything else is checked. Only an explicit "no" from the game refuses (no answer counts as allowed), and a request
-  without a connection (the server's own player) is not asked.
+  anything else is checked. Only a "yes" from the game allows: a "no" and no answer at all both refuse, as the game's
+  own permission checks do (changed in 1.0.0.5; before, no answer counted as allowed). A request without a
+  connection (the server's own player) is not asked.
 
 ## Checks
 - **SRV-010** After the permission, an area that is not valid (AREA-006) is refused as "invalid", then one over 1,000 m
