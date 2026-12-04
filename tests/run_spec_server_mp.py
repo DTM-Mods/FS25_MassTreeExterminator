@@ -228,7 +228,7 @@ def result_event_stream():
     lua.execute("STREAMS.r = nil; MassTreeExterminatorResultEvent.new({reason = 0, numTrees = 3, numDenied = 1, bushM2 = 25, cost = 400}):writeStream('r', nil)")
     lua.execute("MassTreeExterminatorResultEvent.emptyNew():readStream('r', nil)")
     msg = g.MassTreeExterminator.lastMessage
-    check(msg is not None and msg.text == "Bulldozed 3 trees and 25 m² of bushes for $400 (1 trees on land that is not yours stay)",
+    check(msg is not None and msg.text == "Bulldozed 3 trees and 25 m² of bushes for $400 (1 tree left standing on land that is not yours)",
           f"MP-012 a received result is shown: {msg and msg.text}")
 
 
@@ -283,8 +283,43 @@ def money_check_edge_cases():
     lua.execute("g_farmManager = {getFarmById = function() return nil end}")
     remove(lua, "{0, 0, 150, 50}")
     lua.execute("finishJobs()")
-    check(last_result(g).reason == 0 and len(g.MONEY) == 1 and near(g.MONEY[1].amount, -400),
-          "SRV-012 a farm the farm manager doesn't know is not checked for money")
+    check(last_result(g).reason == 3 and len(g.MONEY) == 0 and len(g.DELETED) == 0 and lua.eval("#MassTreeExterminator.jobs") == 0,
+          "SRV-013 a farm the farm manager doesn't know is refused as 'no permission': nothing removed or charged")
+
+
+@test
+def unknown_or_spectator_farm_is_refused():
+    lua, g = server_game(pre="KNOWN = {[1] = {money = 1000000}, [0] = {money = 1000000}}; "
+                             "g_farmManager = {getFarmById = function(_, id) return KNOWN[id] end}")
+    world(lua)
+    lua.execute("PERMISSION = false; PLAYERS[CONN] = {farmId = 7}")
+    remove(lua, "{0, 0, 150, 50}")
+    check(last_result(g).reason == 3, "SRV-013 the permission comes first")
+    lua.execute("PERMISSION = true")
+    remove(lua, "{0/0, 0, 10, 10}")
+    check(last_result(g).reason == 3, "SRV-013 an unknown farm is refused before the area is checked (invalid area)")
+    remove(lua, "{0, 0, 5000, 50}")
+    check(last_result(g).reason == 3, "SRV-013 an unknown farm is refused before the area is checked (too large)")
+    lua.execute("PLAYERS[CONN] = {farmId = 0}")
+    remove(lua, "{0, 0, 150, 50}")
+    lua.execute("finishJobs()")
+    check(last_result(g).reason == 3 and len(g.MONEY) == 0 and len(g.DELETED) == 0,
+          "SRV-013 the spectator farm 0, though the farm manager knows it, is refused: nothing removed or charged")
+    lua.execute("PLAYERS[CONN] = nil")
+    remove(lua, "{0, 0, 150, 50}", farm=-1)
+    check(last_result(g).reason == 3, "SRV-013 a farm id below 0 is refused")
+    remove(lua, "{0, 0, 150, 50}", farm=7, conn="nil")
+    check(lua.eval("#MassTreeExterminator.jobs") == 0 and len(g.MONEY) == 0, "SRV-013 the server's own player with an unknown farm too")
+    lua.execute("PLAYERS[CONN] = {farmId = 1}")
+    remove(lua, "{0, 0, 150, 50}")
+    lua.execute("finishJobs()")
+    check(last_result(g).reason == 0 and len(g.MONEY) == 1 and g.MONEY[1].farmId == 1, "SRV-013 a known farm bulldozes")
+    lua.execute("g_farmManager = nil; PLAYERS[CONN] = {farmId = 0}")
+    remove(lua, "{0, 0, 150, 50}")
+    check(last_result(g).reason == 3, "SRV-013 without a farm manager the spectator farm is still refused")
+    lua.execute("PLAYERS[CONN] = {farmId = 1}; addTree(20, 20)")
+    remove(lua, "{0, 0, 150, 50}")
+    check(lua.eval("#MassTreeExterminator.jobs") == 1, "SRV-013 without a farm manager only the farm id is checked")
 
 
 if __name__ == "__main__":

@@ -34,3 +34,5 @@ numbers the description and README state.
   has (PKG-010).
 - **PKG-031** The README states the fallback fee of 250 per tree (FEE-006), at most 1000 m per side (AREA-010) and a
   2 m resolution for bushes (BUSH-011), as the script has them.
+- **PKG-032** The version in modDesc.xml is the one modhub/README.md gives (its Version field, one digit group per
+  box), and both PATCH_NOTES.md and the README's patch notes have a section for it (new in 1.0.0.6).

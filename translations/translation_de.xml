@@ -14,17 +14,21 @@
 
         <text name="mte_hud_oneCorner" text="Ecke 1 gesetzt. Gegenüberliegende Ecke anklicken."/>
         <text name="mte_hud_counting" text="Bäume werden gezählt..."/>
-        <text name="mte_hud_selection" text="Fläche %d x %d m: %d Bäume, %d m² Büsche, Kosten %s"/>
-        <text name="mte_hud_denied" text=" (%d Bäume auf fremdem Land bleiben stehen)"/>
+        <text name="mte_hud_selection" text="Fläche %d x %d m: %s, %d m² Büsche, Kosten %s"/>
+        <text name="mte_hud_denied" text=" (auf fremdem Land nicht abgerissen: %s)"/>
         <text name="mte_hud_feeEstimated" text=" (Baumgebühr geschätzt, siehe log.txt)"/>
         <text name="mte_hud_bushesOff" text=" [Büsche aus]"/>
         <text name="mte_hud_nothing" text="Keine Bäume oder Büsche auf deinem Land in dieser Fläche"/>
         <text name="mte_hud_tooLarge" text="Die Fläche ist zu groß (höchstens %d m pro Seite)"/>
 
-        <text name="mte_confirm" text="%d Bäume und %d m² Büsche für %s abreißen?"/>
-        <text name="mte_result_done" text="%d Bäume und %d m² Büsche für %s abgerissen"/>
+        <text name="mte_confirm" text="%s und %d m² Büsche für %s abreißen?"/>
+        <text name="mte_result_done" text="%s und %d m² Büsche für %s abgerissen"/>
         <text name="mte_result_nothing" text="Auf deinem Land gibt es in dieser Fläche nichts abzureißen"/>
         <text name="mte_result_noMoney" text="Nicht genug Geld: Das Abreißen dieser Fläche kostet %s"/>
         <text name="mte_result_noPermission" text="Du hast keine Berechtigung für Landschaftsbau"/>
+        <text name="mte_result_invalid" text="Die markierte Fläche ist ungültig. Bitte neu markieren."/>
+
+        <text name="mte_trees_one" text="1 Baum"/>
+        <text name="mte_trees_many" text="%d Bäume"/>
     </texts>
 </l10n>

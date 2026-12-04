@@ -3,9 +3,10 @@
 
 Usage: python tests/run_spec_tool_console.py
 """
+import re
 import sys
 
-from spec_harness import check, load, log_lines, lua_list, near, run_tests, test, world
+from spec_harness import MOD_DIR, check, load, log_lines, lua_list, near, run_tests, test, world
 
 YELLOW, WHITE, RED, GRAY = (1, 0.85, 0), (1, 1, 1), (1, 0.15, 0.1), (0.6, 0.6, 0.6)
 
@@ -246,18 +247,18 @@ def counted_area_texts():
     MTE.addCorner(0.4, 100, 0)
     MTE.addCorner(150.2, 100, 49.6)
     status = MTE.drawSelection(None, None)
-    check(status == "Area 150 x 50 m: 3 trees, 25 m² bushes, cost $400 (1 trees on land that is not yours stay)",
+    check(status == "Area 150 x 50 m: 3 trees, 25 m² bushes, cost $400 (1 tree left standing on land that is not yours)",
           f"TOOL-041 the counted area, rounded: {status}")
     lua.execute("MassTreeExterminator.removeBushes = false")
     MTE.refreshPreview()
     status = MTE.drawSelection(None, None)
-    check(status == "Area 150 x 50 m: 3 trees, 0 m² bushes, cost $350 (1 trees on land that is not yours stay) [bushes off]",
+    check(status == "Area 150 x 50 m: 3 trees, 0 m² bushes, cost $350 (1 tree left standing on land that is not yours) [bushes off]",
           f"TOOL-041 bushes off: {status}")
     MTE.clearSelection()
     MTE.addCorner(100, 100, 0)
     MTE.addCorner(150, 100, 50)
     status = MTE.drawSelection(None, None)
-    check(status == "No trees or bushes on your land in this area (1 trees on land that is not yours stay)", f"TOOL-042 {status}")
+    check(status == "No trees or bushes on your land in this area (1 tree left standing on land that is not yours)", f"TOOL-042 {status}")
     MTE.clearSelection()
     MTE.addCorner(200, 100, 0)
     MTE.addCorner(250, 100, 50)
@@ -270,7 +271,7 @@ def counted_area_texts():
     MTE.addCorner(0, 100, 0)
     MTE.addCorner(150, 100, 50)
     status = MTE.drawSelection(None, None)
-    check(status.endswith("cost $800 (tree fee estimated, see log.txt) (1 trees on land that is not yours stay)"), f"TOOL-041 estimated: {status}")
+    check(status.endswith("cost $800 (tree fee estimated, see log.txt) (1 tree left standing on land that is not yours)"), f"TOOL-041 estimated: {status}")
     MTE.clearSelection()
     MTE.addCorner(55, 100, 0)
     MTE.addCorner(70, 100, 10)
@@ -312,15 +313,50 @@ def result_messages():
         (3, "You do not have permission to do landscaping", True),
         (4, "The area is too large (at most 1000 m per side)", True),
         (1, "Nothing to bulldoze on your land in this area", True),
-        (5, "Nothing to bulldoze on your land in this area", True),
+        (5, "The marked area is not valid. Mark it again.", True),
+        (6, "Nothing to bulldoze on your land in this area", True),
     )
     for reason, text, warning in cases:
         MTE.onResult(lua.eval(f"{{reason = {reason}, numTrees = 3, numDenied = 0, bushM2 = 25.6, cost = 400.6}}"))
         msg = MTE.lastMessage
         check(msg.text == text and msg.isWarning == warning, f"TOOL-050 reason {reason}: {msg.text!r} warning {msg.isWarning}")
     MTE.onResult(lua.eval("{reason = 0, numTrees = 3, numDenied = 2, bushM2 = 0, cost = 300}"))
-    check(MTE.lastMessage.text == "Bulldozed 3 trees and 0 m² of bushes for $300 (2 trees on land that is not yours stay)",
+    check(MTE.lastMessage.text == "Bulldozed 3 trees and 0 m² of bushes for $300 (2 trees left standing on land that is not yours)",
           "TOOL-050 done, with the note about trees on other land")
+
+
+def german_texts(lua):
+    xml = (MOD_DIR / "translations" / "translation_de.xml").read_text(encoding="utf-8")
+    texts = lua.globals().TEXTS
+    for name, value in re.findall(r'<text name="([^"]+)" text="([^"]*)"', xml):
+        texts[name] = value.replace("&amp;", "&")
+
+
+@test
+def one_tree_is_not_trees():
+    lua = load()
+    g = lua.globals()
+    MTE = g.MassTreeExterminator
+    check(MTE.treeCount(1) == "1 tree" and MTE.treeCount(0) == "0 trees" and MTE.treeCount(2) == "2 trees",
+          f"TOOL-054 1 tree, 0 trees, 2 trees: {MTE.treeCount(1)} {MTE.treeCount(0)} {MTE.treeCount(2)}")
+    MTE.onResult(lua.eval("{reason = 0, numTrees = 1, numDenied = 1, bushM2 = 0, cost = 250}"))
+    check(MTE.lastMessage.text == "Bulldozed 1 tree and 0 m² of bushes for $250 (1 tree left standing on land that is not yours)",
+          f"TOOL-054 TOOL-050 one tree removed, one left: {MTE.lastMessage.text}")
+    world(lua)
+    lua.execute("DIALOG_ANSWER = false; MassTreeExterminator.removeBushes = false")
+    MTE.addCorner(0, 100, 39)
+    MTE.addCorner(100, 100, 50)
+    status = MTE.drawSelection(None, None)
+    check(len(MTE.preview.trees) == 1 and status.startswith("Area 100 x 11 m: 1 tree, 0 m² bushes"), f"TOOL-054 TOOL-041 the counted area: {status}")
+    MTE.confirmAndRequest()
+    question = g.DIALOGS[len(g.DIALOGS)]
+    check(question.startswith("Bulldoze 1 tree and 0 m² of bushes for "), f"TOOL-054 TOOL-020 the question: {question}")
+    german_texts(lua)
+    check(MTE.treeCount(1) == "1 Baum" and MTE.treeCount(3) == "3 Bäume", f"TOOL-054 German: {MTE.treeCount(1)} {MTE.treeCount(3)}")
+    MTE.onResult(lua.eval("{reason = 0, numTrees = 1, numDenied = 2, bushM2 = 0, cost = 250}"))
+    msg = MTE.lastMessage.text
+    check(msg.startswith("1 Baum und 0 m² Büsche für ") and msg.endswith("(auf fremdem Land nicht abgerissen: 2 Bäume)"),
+          f"TOOL-054 German result: {msg}")
 
 
 @test

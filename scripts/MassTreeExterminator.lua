@@ -122,6 +122,15 @@ local function text(key, ...)
 end
 MTE.text = text
 
+--- "1 tree" / "n trees" in the player's language (TOOL-054)
+function MTE.treeCount(n)
+    n = tonumber(n) or 0
+    if n == 1 then
+        return text("mte_trees_one")
+    end
+    return text("mte_trees_many", n)
+end
+
 function MTE.formatMoney(amount)
     if g_i18n ~= nil and g_i18n.formatMoney ~= nil and type(amount) == "number" and amount == amount then
         local s = g_i18n:formatMoney(amount, 0, true, true)
@@ -979,7 +988,7 @@ function MTE.confirmAndRequest()
     if not MTE.hasWork() then
         return
     end
-    local question = text("mte_confirm", #p.trees, math.floor(p.bushM2 + 0.5), MTE.formatMoney(p.cost))
+    local question = text("mte_confirm", MTE.treeCount(#p.trees), math.floor(p.bushM2 + 0.5), MTE.formatMoney(p.cost))
     local function onAnswer(a, b)
         local yes = a
         if type(a) == "table" then
@@ -1034,6 +1043,18 @@ function MTE.getRequestFarm(request, connection)
     return farmId, allowed
 end
 
+--- Server: a farm that may bulldoze: a real farm (not the spectator farm 0, the game's "no owner" is 0 too) that the
+--- farm manager knows (SRV-013)
+function MTE.isKnownFarm(farmId)
+    if type(farmId) ~= "number" or farmId <= 0 then
+        return false
+    end
+    if g_farmManager ~= nil and g_farmManager.getFarmById ~= nil then
+        return g_farmManager:getFarmById(farmId) ~= nil
+    end
+    return true
+end
+
 function MTE.getFarmBalance(farmId)
     local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
     if farm == nil then
@@ -1068,7 +1089,7 @@ function MTE.serverRemove(request, connection)
 
     local farmId, allowed = MTE.getRequestFarm(request, connection)
     local rect = request.rect ~= nil and MTE.makeRect(request.rect[1], request.rect[2], request.rect[3], request.rect[4]) or nil
-    if not allowed then
+    if not allowed or not MTE.isKnownFarm(farmId) then
         result.reason = MTE.REASON_NO_PERMISSION
         reply()
         return
@@ -1179,9 +1200,9 @@ end
 function MTE.onResult(result)
     local reason = result.reason
     if reason == MTE.REASON_OK then
-        local message = text("mte_result_done", result.numTrees, math.floor(result.bushM2 + 0.5), MTE.formatMoney(result.cost))
+        local message = text("mte_result_done", MTE.treeCount(result.numTrees), math.floor(result.bushM2 + 0.5), MTE.formatMoney(result.cost))
         if result.numDenied > 0 then
-            message = message .. text("mte_hud_denied", result.numDenied)
+            message = message .. text("mte_hud_denied", MTE.treeCount(result.numDenied))
         end
         MTE.notify(message)
     elseif reason == MTE.REASON_NO_MONEY then
@@ -1190,6 +1211,8 @@ function MTE.onResult(result)
         MTE.notify(text("mte_result_noPermission"), true)
     elseif reason == MTE.REASON_TOO_LARGE then
         MTE.notify(text("mte_hud_tooLarge", MTE.MAX_SIDE), true)
+    elseif reason == MTE.REASON_INVALID then
+        MTE.notify(text("mte_result_invalid"), true)
     else
         MTE.notify(text("mte_result_nothing"), true)
     end
@@ -1270,17 +1293,17 @@ function MTE.drawSelection(cursorX, cursorZ)
     if #p.trees == 0 and p.bushM2 < 0.5 then
         local message = text("mte_hud_nothing")
         if #p.denied > 0 then
-            message = message .. text("mte_hud_denied", #p.denied)
+            message = message .. text("mte_hud_denied", MTE.treeCount(#p.denied))
         end
         return message
     end
-    local message = text("mte_hud_selection", math.floor(rect[3] - rect[1] + 0.5), math.floor(rect[4] - rect[2] + 0.5), #p.trees,
+    local message = text("mte_hud_selection", math.floor(rect[3] - rect[1] + 0.5), math.floor(rect[4] - rect[2] + 0.5), MTE.treeCount(#p.trees),
         math.floor(p.bushM2 + 0.5), MTE.formatMoney(p.cost))
     if MTE.isFeeEstimated() and #p.trees > 0 then
         message = message .. text("mte_hud_feeEstimated")
     end
     if #p.denied > 0 then
-        message = message .. text("mte_hud_denied", #p.denied)
+        message = message .. text("mte_hud_denied", MTE.treeCount(#p.denied))
     end
     if not MTE.removeBushes then
         message = message .. text("mte_hud_bushesOff")

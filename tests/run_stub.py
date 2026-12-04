@@ -344,7 +344,7 @@ def test_single_player():
     check(MTE.fee.kind == "method" and "getTreeRemovalPrice" in MTE.fee.label, "FEE-004 fee from the game's getter")
     check(MTE.hasWork(), "AREA-024 something to do")
     status = MTE.drawSelection(None, None)
-    check("3 trees" in status and "25 m² bushes" in status and "$400" in status and "1 trees on land" in status, "TOOL-041 TOOL-052 " + status)
+    check("3 trees" in status and "25 m² bushes" in status and "$400" in status and "1 tree left standing on land" in status, "TOOL-041 TOOL-052 " + status)
 
     MTE.requestRemove()
     check(len(g.MONEY) == 0, "SRV-021 charged only when the job is done")
@@ -529,7 +529,7 @@ def test_fee_errors_show_and_recover():
     check(abs(MTE.preview.treeCost - 900) < 1e-6, "FEE-021 counts again without an error")
 
     # a translation with a wrong placeholder: the text is shown unformatted instead of an error
-    check(MTE.text("mte_hud_denied", "x") == g.TEXTS["mte_hud_denied"], "TOOL-053 mismatched argument: raw text")
+    check(MTE.text("mte_hud_denied", lua.eval("{}")) == g.TEXTS["mte_hud_denied"], "TOOL-053 mismatched argument: raw text")
     check(MTE.canFormat("%d trees, %s", 3, "a") and not MTE.canFormat("%d trees", None) and not MTE.canFormat("%s %s", "a"),
           "TOOL-053 canFormat")
 

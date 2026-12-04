@@ -11,7 +11,7 @@ What to enter in the GIANTS ModHub upload form for this mod. Each text box below
 | Title English | Mass Tree Exterminator |
 | Title German | Mass Tree Exterminator |
 | Title French | Mass Tree Exterminator |
-| Version | `1` `0` `0` `1` |
+| Version | `1` `0` `0` `6` |
 | Author | DTM Mods, Fennell |
 | Manufacturer | Lizard |
 | Category 1 | Gameplay |

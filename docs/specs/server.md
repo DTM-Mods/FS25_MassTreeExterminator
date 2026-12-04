@@ -21,7 +21,12 @@ charges the farm once and answers the player who asked. In single player the gam
   "nothing", with the number of trees on other land.
 - **SRV-012** When the farm's balance (`getBalance` when it returns a number, else the farm's `money`) is below the
   total cost the server answers "not enough money" with that cost, and removes and charges nothing; exactly the cost
-  is enough. A farm the farm manager doesn't know is not checked for money.
+  is enough. (Changed in 1.0.0.6: before, a farm the farm manager doesn't know was not checked for money and still
+  charged; now SRV-013 refuses it.)
+- **SRV-013** A request for a farm the farm manager doesn't know, or for the spectator farm (farm id 0 or below, which
+  owns no land: the game's "no owner" is 0 too), is refused as "no permission" right after the permission check,
+  before the area is checked: nothing is removed or charged (new in 1.0.0.6). Without a farm manager only the farm
+  id is checked.
 
 ## Removing and charging
 - **SRV-020** The bushes are cleared right away, the trees over the next frames (TREE-012).

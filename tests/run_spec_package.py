@@ -114,6 +114,22 @@ def moddesc_version_and_author():
 
 
 @test
+def version_in_the_docs():
+    version = MODDESC.findtext("version")
+    check(re.fullmatch(r"\d+\.\d+\.\d+\.\d+", version or "") is not None, f"PKG-032 modDesc version: {version}")
+    modhub = (MOD_DIR / "modhub" / "README.md").read_text(encoding="utf-8")
+    boxes = re.search(r"\| Version \| ((?:`\d+` ?)+)\|", modhub)
+    shown = ".".join(re.findall(r"`(\d+)`", boxes.group(1))) if boxes else None
+    check(shown == version, f"PKG-032 modhub/README.md gives the modDesc version: {shown} vs {version}")
+    notes = (MOD_DIR / "PATCH_NOTES.md").read_text(encoding="utf-8")
+    check(re.search(rf"^## {re.escape(version)}$", notes, re.M) is not None, f"PKG-032 PATCH_NOTES.md has a section for {version}")
+    readme = (MOD_DIR / "README.md").read_text(encoding="utf-8")
+    check(re.search(rf"^### {re.escape(version)}$", readme, re.M) is not None, f"PKG-032 the README's patch notes have a section for {version}")
+    for lang in ("en", "de"):
+        check(f"Changelog {version}:" in MODDESC.findtext(f"description/{lang}"), f"PKG-032 the {lang} description has the changelog for {version}")
+
+
+@test
 def store_item_other_data():
     sd = STORE.find("storeData")
     check(sd.findtext("brand") == "NONE" and sd.findtext("species") == "PLACEABLE" and sd.findtext("category") == "placeableMisc",

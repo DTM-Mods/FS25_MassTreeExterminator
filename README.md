@@ -147,6 +147,32 @@ the IDs they check, and every build checks that each requirement is tested (`spe
   <img src="https://raw.githubusercontent.com/DTM-Mods/.github/main/assets/patch-notes.jpg" alt="Patch notes" width="100%">
 </p>
 
+Full list: [PATCH_NOTES.md](PATCH_NOTES.md).
+
+### 1.0.0.6
+
+- Texts say "1 tree" instead of "1 trees" (the cursor, the confirmation and the result).
+- An area that is not valid now says so, instead of "Nothing to bulldoze on your land in this area".
+- Fixed: the server refuses a request for a farm it doesn't know, or for the spectator farm, as "no permission"; before, such a request was bulldozed without a money check.
+
+### 1.0.0.5
+
+- Fixed: in multiplayer, bulldozing now needs the landscaping permission confirmed by the game; no answer from the game no longer counts as allowed.
+
+### 1.0.0.4
+
+- Description in GIANTS' ModHub layout (category, price, upkeep or hotkeys at the top).
+- New mod icon in the ModHub standard.
+
+### 1.0.0.3
+
+- Updated for the current game version: modDesc descVersion 116.
+
+### 1.0.0.2
+
+- Meets the GIANTS ModHub checks (TestRunner): textures, icon and modDesc brought up to date.
+- Errors are no longer hidden: they show in the log.
+
 ### 1.0.0.1
 
 - Screenshots in the README and for the ModHub upload. Nothing changes in the game.
